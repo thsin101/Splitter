@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+          rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    <title>Splitter</title>
+</head>
+<body>
+<div class="container">
+    <h1>Ihre Gruppen:</h1>
+        <div aria-label="Liste ihrer Gruppen" class="gruppe" th:each="gruppe : ${gruppen}" th:style="${gruppe.getGeschlossen() ? 'color: grey;' : 'color: black;'}">
+            <div class="row">
+                <div class="col">
+                    <h2 th:text="${gruppe.name}"></h2>
+                </div>
+                <div class="col">
+                    <small th:text="${gruppe.getGeschlossen() ? '(geschlossen)' : '(offen)'}"></small>
+                </div>
+            </div>
+            <ol aria-label="Mitglieder der Gruppe">
+                <li class="list-group-item" th:each="person : ${gruppe.mitglieder}" th:text="${person.name}"></li>
+            </ol>
+            <a aria-label="Link zu Gruppendetailseite" href="#" th:href="@{/splitter/gruppe(gruppenId=*{gruppe.id})}"><span th:text="${gruppe.name}"></span></a>
+        </div>
+    <br>
+    <h2>Gruppe erzeugen</h2>
+        <form method="post" th:action="@{/splitter}" th:object="${gruppenName}">
+            <label for="gruppenName">Name der Gruppe</label>
+            <input class="form-control" type="text" id="gruppenName" th:field="*{name}">
+            <small class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Name Error</small>
+            <button class="btn btn-primary" type="submit">Erstelle Gruppe</button>
+        </form>
+</div>
+</body>
+</html>

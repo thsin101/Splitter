@@ -1,0 +1,18 @@
+= Praktikum
+:icons: font
+:icon-set: fa
+:source-highlighter: rouge
+:experimental:
+
+=== Start der Splitteranwendung
+Zum starten der Anwendung müssen CLIENT_SECRET und CLIENTS_ID einer Github OAuth2 Anwendung als Environment Variables gesetzt werden.
+Im Anschluss kann sie über gradle bootRun gestartet werden und ist unter localhost:9000/splitter erreichbar.
+
+==== Zum Starten
+----
+docker-compose up
+----
+
+----
+./gradlew bootRun --args='--CLIENT_ID=<Client Id> --CLIENT_SECRET=<Client Secret>'
+----
