@@ -111,4 +111,4 @@ Run the tests with:
 
 ## Team
 
-Built by Thomas Sinner, Ben Beckers and Jonas.
+Built by Thomas Sinner, Ben and Jonas.
