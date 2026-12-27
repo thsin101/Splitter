@@ -1,18 +1,114 @@
-= Praktikum
-:icons: font
-:icon-set: fa
-:source-highlighter: rouge
-:experimental:
+# Splitter
 
-=== Start der Splitteranwendung
-Zum starten der Anwendung müssen CLIENT_SECRET und CLIENTS_ID einer Github OAuth2 Anwendung als Environment Variables gesetzt werden.
-Im Anschluss kann sie über gradle bootRun gestartet werden und ist unter localhost:9000/splitter erreichbar.
+Who owes whom after the group trip? Splitter is a web application for shared expenses. Everyone adds what they paid, and Splitter works out who has to send how much to whom.
 
-==== Zum Starten
-----
-docker-compose up
-----
+It was built in 2023 as a team project in a programming course at Heinrich Heine University Düsseldorf (HHU).
 
-----
-./gradlew bootRun --args='--CLIENT_ID=<Client Id> --CLIENT_SECRET=<Client Secret>'
-----
+## Example
+
+Anna, Ben and Cem go on a trip. Anna pays €90 for the hotel and Ben pays €30 for food, each time for all three.
+
+| From | To | Amount |
+| --- | --- | --- |
+| Cem | Anna | €40 |
+| Ben | Anna | €10 |
+
+Two payments settle everything.
+
+## Features
+
+- Sign in with GitHub
+- Create groups and add members by their GitHub name
+- Record expenses for the whole group or only some of its members
+- Calculate the payments that settle all debts
+- Close a group once everything is recorded
+- REST API for groups, expenses and settlements
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Language and build | Java 17, Gradle |
+| Web | Spring Boot 2.7, Spring MVC, Thymeleaf |
+| Security | Spring Security, OAuth 2.0 login with GitHub |
+| Data | PostgreSQL 14, Spring Data JDBC, Flyway |
+| Tests | JUnit 5, AssertJ, Spring Boot Test, H2 |
+| Code style | Checkstyle |
+
+## Architecture
+
+Splitter uses an onion architecture. Each layer is its own Gradle module, so the build enforces which layer may use which.
+
+```
+main           Starts the application and connects all modules
+├── web          Web pages, REST API, login
+├── persistence  Database access
+├── appservice   Use cases, defines the repository interface
+└── domain       Groups, expenses and the settlement calculation, no Spring
+```
+
+Some decisions behind it:
+
+- **Money instead of `double`:** Calculations use `org.javamoney.moneta.Money` to avoid floating-point errors.
+- **No hints about foreign groups:** If you open a group you are not a member of, the web pages answer as if it did not exist.
+
+The original project documentation, in German, is in [Splitter-Doku.pdf](Splitter-Doku.pdf).
+
+### How the settlement works
+
+1. Splitter calculates the balance of every member: what they paid minus their share.
+2. Members with a negative balance pay members with a positive balance.
+3. Every payment settles at least one person, so a group of *n* people needs at most *n* − 1 payments.
+
+## Getting started
+
+You need Java 17 and Docker.
+
+1. Create an [OAuth app on GitHub](https://github.com/settings/developers) with these values:
+   - Homepage URL: `http://localhost:9000`
+   - Authorization callback URL: `http://localhost:9000/login/oauth2/code/github`
+
+2. Start the database:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Start the application with the client ID and secret of your OAuth app:
+
+   ```bash
+   export CLIENT_ID=<your client id>
+   export CLIENT_SECRET=<your client secret>
+   ./gradlew bootRun
+   ```
+
+4. Open <http://localhost:9000/splitter>.
+
+Run the tests with:
+
+```bash
+./gradlew test
+```
+
+## REST API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/user/{login}/gruppen` | List a user's groups |
+| `POST` | `/api/gruppen` | Create a group |
+| `GET` | `/api/gruppen/{id}` | Show a group with its expenses |
+| `POST` | `/api/gruppen/{id}/auslagen` | Add an expense |
+| `GET` | `/api/gruppen/{id}/ausgleich` | Calculate the settlement |
+| `POST` | `/api/gruppen/{id}/schliessen` | Close a group |
+
+## Known limitations
+
+- **The REST API has no authentication.** Anyone who can reach the server can read and change every group. Do not run Splitter on a public server without adding access control.
+- Simultaneous changes to the same group are not fully protected. Optimistic locking was planned, but the group has no version field yet, so a later save can overwrite an earlier one.
+- The database password in `docker-compose.yaml` is for local development only.
+- The number of payments is small, but not always the smallest possible.
+- All amounts are in euros.
+
+## Team
+
+Built by Thomas Sinner, Ben Beckers and Jonas.
